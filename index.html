@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MicroSkill — Мини-приложение</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: var(--tg-theme-bg-color, #121212);
+      --card: var(--tg-theme-secondary-bg-color, #1e1e24);
+      --text: var(--tg-theme-text-color, #ffffff);
+      --hint: var(--tg-theme-hint-color, #9aa0a6);
+      --btn: var(--tg-theme-button-color, #4f46e5);
+      --btn-text: var(--tg-theme-button-text-color, #ffffff);
+      --accent: #22c55e;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    h1 {
+      margin: 0 0 4px;
+      font-size: 22px;
+    }
+
+    .subtitle {
+      margin: 0 0 16px;
+      color: var(--hint);
+      font-size: 14px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 10px 12px;
+      border: none;
+      border-radius: 12px;
+      background: var(--card);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--btn);
+      color: var(--btn-text);
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .badge {
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--hint);
+    }
+
+    .badge.owned {
+      background: rgba(34, 197, 94, 0.18);
+      color: #4ade80;
+    }
+
+    .action-btn {
+      margin-top: 10px;
+      width: 100%;
+      padding: 10px 12px;
+      border: none;
+      border-radius: 10px;
+      background: var(--btn);
+      color: var(--btn-text);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .secondary-btn {
+      margin-top: 8px;
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 10px;
+      background: transparent;
+      color: var(--text);
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .section-item {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .lesson-box {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 14px;
+      margin-top: 10px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <h1>MicroSkill</h1>
+  <p class="subtitle">Мини-курсы в формате Mini App</p>
+
+  <div class="tabs">
+    <button id="tabCourses" class="tab-btn active" onclick="showTab('courses')">Курсы</button>
+    <button id="tabShop" class="tab-btn" onclick="showTab('shop')">Магазин</button>
+  </div>
+
+  <div id="content"></div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    const COURSES = {
+      ps: {
+        title: "Photoshop",
+        price: 10,
+        sections: [
+          "1. Интерфейс, холст и горячие клавиши",
+          "2. Слои, маски и выделение объектов",
+          "3. Цветокоррекция и работа со светом",
+          "4. Ретушь и чистка кадров",
+          "5. Типографика и обложки/баннеры",
+          "6. Композитинг и эффекты",
+          "7. Экспорт под веб и мини-проект"
+        ]
+      },
+      blender: {
+        title: "Blender",
+        price: 10,
+        sections: [
+          "1. Навигация во вьюпорте и базовые объекты",
+          "2. Моделирование сеткой и модификаторы",
+          "3. Материалы, текстуры и UV-развёртка",
+          "4. Освещение и сцена",
+          "5. Рендер (Cycles и Eevee) и настройки вывода",
+          "6. Базовая анимация и ключи",
+          "7. Финальный рендер и мини-проект"
+        ]
+      },
+      fl: {
+        title: "FL Studio",
+        price: 10,
+        sections: [
+          "1. Рабочее пространство: Channel Rack, Piano Roll, Playlist",
+          "2. Драм-партии и грув",
+          "3. Мелодии, аккорды и бас в Piano Roll",
+          "4. Аранжировка трека и структура",
+          "5. Микшер, громкость и панорама",
+          "6. Базовые обработки: EQ, компрессия, реверб",
+          "7. Экспорт демо и мини-проект"
+        ]
+      }
+    };
+
+    let owned = JSON.parse(localStorage.getItem("microskill_owned") || "[]");
+    let currentTab = "courses";
+    let selectedCourseKey = null;
+    let selectedSectionIdx = null;
+
+    function saveOwned() {
+      localStorage.setItem("microskill_owned", JSON.stringify(owned));
+    }
+
+    function showTab(tab) {
+      currentTab = tab;
+      selectedCourseKey = null;
+      selectedSectionIdx = null;
+      document.getElementById("tabCourses").classList.toggle("active", tab === "courses");
+      document.getElementById("tabShop").classList.toggle("active", tab === "shop");
+      render();
+    }
+
+    function openCourse(key) {
+      selectedCourseKey = key;
+      selectedSectionIdx = null;
+      render();
+    }
+
+    function unlockDemo(key) {
+      if (!owned.includes(key)) {
+        owned.push(key);
+        saveOwned();
+      }
+      selectedCourseKey = key;
+      selectedSectionIdx = null;
+      currentTab = "courses";
+      document.getElementById("tabCourses").classList.add("active");
+      document.getElementById("tabShop").classList.remove("active");
+      render();
+    }
+
+    function openSection(idx) {
+      selectedSectionIdx = idx;
+      render();
+    }
+
+    function render() {
+      const box = document.getElementById("content");
+
+      if (selectedCourseKey) {
+        const course = COURSES[selectedCourseKey];
+        const isOwned = owned.includes(selectedCourseKey);
+
+        if (!isOwned) {
+          box.innerHTML = `
+            <div class="card">
+              <div class="card-top">
+                <div class="card-title">🔒 ${course.title}</div>
+                <span class="badge">Закрыт</span>
+              </div>
+              <p class="subtitle" style="margin-top:8px;">
+                Чтобы открыть все 7 разделов курса, нужен доступ (${course.price} ⭐️).
+              </p>
+              <button class="action-btn" onclick="unlockDemo('${selectedCourseKey}')">
+                Открыть доступ (${course.price} ⭐️)
+              </button>
+              <button class="secondary-btn" onclick="selectedCourseKey=null; render();">
+                ⬅️ Назад
+              </button>
+            </div>
+          `;
+          return;
+        }
+
+        let sectionsHtml = course.sections
+          .map((sec, idx) => `<div class="section-item" onclick="openSection(${idx})">${sec}</div>`)
+          .join("");
+
+        let lessonHtml = "";
+        if (selectedSectionIdx !== null) {
+          lessonHtml = `
+            <div class="lesson-box">
+              <strong>${course.sections[selectedSectionIdx]}</strong><br><br>
+              Здесь будет краткий конспект, практика и материалы урока по курсу <strong>${course.title}</strong>.
+            </div>
+          `;
+        }
+
+        box.innerHTML = `
+          <div class="card">
+            <div class="card-top">
+              <div class="card-title">✅ ${course.title}</div>
+              <span class="badge owned">Доступ открыт</span>
+            </div>
+          </div>
+          ${sectionsHtml}
+          ${lessonHtml}
+          <button class="secondary-btn" onclick="selectedCourseKey=null; selectedSectionIdx=null; render();">
+            ⬅️ К списку курсов
+          </button>
+        `;
+        return;
+      }
+
+      if (currentTab === "courses") {
+        box.innerHTML = Object.entries(COURSES).map(([key, course]) => {
+          const isOwned = owned.includes(key);
+          return `
+            <div class="card">
+              <div class="card-top">
+                <div class="card-title">${course.title}</div>
+                <span class="badge ${isOwned ? "owned" : ""}">
+                  ${isOwned ? "✅ Куплено" : "🔒 Закрыто"}
+                </span>
+              </div>
+              <button class="action-btn" onclick="openCourse('${key}')">
+                ${isOwned ? "Открыть разделы" : "Посмотреть курс"}
+              </button>
+            </div>
+          `;
+        }).join("");
+      } else {
+        box.innerHTML = Object.entries(COURSES).map(([key, course]) => {
+          const isOwned = owned.includes(key);
+          return `
+            <div class="card">
+              <div class="card-top">
+                <div class="card-title">${course.title}</div>
+                <span class="badge ${isOwned ? "owned" : ""}">
+                  ${isOwned ? "✅ Куплено" : `${course.price} ⭐️`}
+                </span>
+              </div>
+              <button class="action-btn" onclick="${isOwned ? `openCourse('${key}')` : `unlockDemo('${key}')`}">
+                ${isOwned ? "Открыть курс" : `Купить доступ — ${course.price} ⭐️`}
+              </button>
+            </div>
+          `;
+        }).join("");
+      }
+    }
+
+    render();
+  </script>
+</body>
+</html>
